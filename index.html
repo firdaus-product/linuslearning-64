@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="ms-MY">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Kemahiran Pemulihan: Wang Hingga RM1000 (Pembelajaran)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { box-sizing: border-box; }
+    .activity-card { min-height: 450px; } /* Tambah sikit tinggi */
+    
+    /* Kad generik (untuk bank, dll) */
+    .card { transition: all .3s ease; cursor: pointer; }
+    .card:hover { transform: scale(1.05); }
+    .dragging { opacity: .5; transform: rotate(5deg); }
+
+    /* Drop zone */
+    .drop-zone {
+      border: 2px dashed #cbd5e1;
+      transition: all .3s ease;
+      min-height: 100px;
+      display: block;
+      width: 100%;
+    }
+    .drop-zone.drag-over { border-color: #3b82f6; background-color: #eff6ff; }
+
+    /* Gaya untuk kad wang */
+    .money-card {
+      font-family: monospace;
+      font-size: 1.1rem;
+      font-weight: bold;
+      border-width: 2px;
+      border-style: solid;
+      border-radius: 0.5rem;
+      padding: 0.5rem 1rem;
+      text-align: center;
+      cursor: move;
+    }
+    .rm100 { background-color: #f3e8ff; border-color: #c084fc; color: #7e22ce; }
+    .rm50  { background-color: #e0f2fe; border-color: #7dd3fc; color: #0369a1; }
+    .rm20  { background-color: #fff7ed; border-color: #fdba74; color: #c2410c; }
+    .rm10  { background-color: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+    .rm5   { background-color: #f0fdf4; border-color: #86efac; color: #15803d; }
+    .rm1   { background-color: #ecfdf5; border-color: #a7f3d0; color: #047857; }
+    .sen50 { background-color: #fefce8; border-color: #fde047; color: #a16207; }
+    .sen20 { background-color: #fefce8; border-color: #fde047; color: #a16207; }
+    .sen10 { background-color: #fefce8; border-color: #fde047; color: #a16207; }
+
+    /* Animasi */
+    @keyframes shake {
+      0% { transform: translateX(0); } 25% { transform: translateX(-5px); }
+      50% { transform: translateX(5px); } 75% { transform: translateX(-5px); }
+      100% { transform: translateX(0); }
+    }
+    .shake { animation: shake 0.5s ease; }
+    
+    .drop-zone-filled {
+      border-style: solid;
+      border-color: #4ade80;
+      background-color: #f0fdf4;
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-green-50 to-blue-50 min-h-full">
+
+  <div class="bg-green-100 border-b-4 border-green-300 p-4 shadow-sm sticky top-0 z-10">
+    <div class="max-w-6xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="text-2xl">💰</span>
+        <span id="info-text" class="text-lg font-semibold text-gray-800">
+          Pilih aktiviti untuk mula belajar wang!
+        </span>
+      </div>
+      <button id="speak-btn"
+              class="bg-green-300 hover:bg-green-400 text-green-800 font-bold py-2 px-4 rounded-full text-xl transition-colors duration-200"
+              onclick="speakInfo()">
+        🔊
+      </button>
+    </div>
+  </div>
+
+  <div class="max-w-6xl mx-auto p-6">
+    <div class="bg-white rounded-xl shadow-lg p-6 mb-6 activity-card flex items-center justify-center">
+      <div id="activity-content" class="text-center w-full">
+        <div class="py-16">
+          <div class="text-6xl mb-4">💸</div>
+          <h2 class="text-3xl font-bold text-gray-800 mb-4">
+            Kemahiran Pemulihan: Wang Hingga RM1000
+          </h2>
+          <p class="text-xl text-gray-600 mb-8">
+            Pilih aktiviti di bawah untuk meneroka nilai wang secara interaktif.
+          </p>
+          <div class="text-4xl">👇</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-lg p-6">
+      <h3 class="text-2xl font-bold text-gray-800 mb-4 text-center">Pilih Aktiviti</h3>
+      <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-6">
+        <button onclick="loadActivity(1)"
+                class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-lg text-lg transition-colors duration-200">
+          🎯 Eksplorasi Nilai
+        </button>
+        <button onclick="loadActivity(2)"
+                class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-lg text-lg transition-colors duration-200">
+          💰 Kaunter Kira
+        </button>
+        <button onclick="loadActivity(3)"
+                class="bg-purple-500 hover:bg-purple-600 text-white font-bold py-3 px-4 rounded-lg text-lg transition-colors duration-200">
+          🏧 Mesin Tukar
+        </button>
+        <button onclick="loadActivity(4)"
+                class="bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 px-4 rounded-lg text-lg transition-colors duration-200">
+          🛒 Jom Bayar!
+        </button>
+        <button onclick="loadActivity(5)"
+                class="bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-4 rounded-lg text-lg transition-colors duration-200">
+          ⚖️ Banding Nilai
+        </button>
+      </div>
+
+      <div class="flex justify-center gap-4">
+        <button onclick="clearActivity()" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-6 rounded-lg text-lg transition-colors duration-200">
+          🧹 Bersih
+        </button>
+        <button onclick="nextActivity()" class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-2 px-6 rounded-lg text-lg transition-colors duration-200">
+          ➡️ Seterusnya
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="money-bank-templates" class="hidden">
+    <div class="money-card rm100" draggable="true" ondragstart="dragStart(event)" ondragend="dragEnd(event)" data-value="100">RM100</div>
+    <div class="money-card rm50"  draggable="true" ondragstart="dragStart(event)" ondragend="dragEnd(event)" data-value="50">RM50</div>
+    <div class="money-card rm20"  draggable="true" ondragstart="dragStart(event)" ondragend="dragEnd(event)" data-value="20">RM20</div>
+    <div class="money-card rm10"  draggable="true" ondragstart="dragStart(event)" ondragend="dragEnd(event)" data-value="10">RM10</div>
+    <div class="money-card rm5"   draggable="true" ondragstart="dragStart(event)" ondragend="dragEnd(event)" data-value="5">RM5</div>
+    <div class="money-card rm1"   draggable="true" ondragstart="dragStart(event)" ondragend="dragEnd(event)" data-value="1">RM1</div>
+    <div class="money-card sen50" draggable="true" ondragstart="dragStart(event)" ondragend="dragEnd(event)" data-value="0.50">50 sen</div>
+    <div class="money-card sen20" draggable="true" ondragstart="dragStart(event)" ondragend="dragEnd(event)" data-value="0.20">20 sen</div>
+    <div class="money-card sen10" draggable="true" ondragstart="dragStart(event)" ondragend="dragEnd(event)" data-value="0.10">10 sen</div>
+  </div>
+  
+  <div id="money-bank-small-templates" class="hidden">
+    <div class_basic="money-card text-sm px-2 py-1" draggable="false">
+      <span class="rm10">RM10</span>
+    </div>
+  </div>
+
+  <script>
+    let currentActivity = 0;
+    let ttsEnabled = false;
+    let currentInfo = "Pilih aktiviti untuk mula belajar wang!";
+    let draggedElement = null;
+
+    /* ====== TTS ====== */
+    function speak(text) {
+      if (!ttsEnabled) return;
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      setTimeout(() => {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'ms-MY';
+        u.rate = 0.9; u.pitch = 1.05;
+        const voices = window.speechSynthesis.getVoices();
+        const ms = voices.find(v => v.lang === 'ms-MY' || v.lang?.startsWith('ms'));
+        if (ms) u.voice = ms;
+        window.speechSynthesis.speak(u);
+      }, 100);
+    }
+    function setInfo(text) { currentInfo = text; document.getElementById('info-text').textContent = text; }
+    function speakInfo() {
+      if (!ttsEnabled) {
+        ttsEnabled = true;
+        const btn = document.getElementById('speak-btn');
+        btn.classList.add('bg-yellow-300', 'hover:bg-yellow-400');
+        btn.classList.remove('bg-green-300', 'hover:bg-green-400');
+        speak("Sintesis suara diaktifkan.");
+      } else {
+         speak(currentInfo);
+      }
+    }
+
+    /* ====== DnD helpers ====== */
+    function dragStart(e) { 
+      draggedElement = e.target; 
+      e.target.classList.add('dragging'); 
+      // Beritahu drop zone data apa yang dibawa
+      e.dataTransfer.setData('text/plain', e.target.dataset.value);
+    }
+    function dragEnd(e) { 
+      if (draggedElement) {
+        draggedElement.classList.remove('dragging');
+      }
+      draggedElement = null;
+      document.querySelectorAll('.drop-zone').forEach(z=>z.classList.remove('drag-over')); 
+    }
+    function allowDrop(e) { 
+      e.preventDefault(); 
+      if (e.currentTarget.classList.contains('drop-zone')) e.currentTarget.classList.add('drag-over'); 
+    }
+    function dragLeave(e) { 
+      if (e.currentTarget.classList.contains('drop-zone')) e.currentTarget.classList.remove('drag-over'); 
+    }
+
+    /* ====== Router ====== */
+    function loadActivity(n) {
+      currentActivity = n;
+      const content = document.getElementById('activity-content');
+      // Reset state aktiviti (penting untuk kaunter)
+      content.dataset.total = "0";
+      content.dataset.totalA = "0";
+      content.dataset.totalB = "0";
+      content.dataset.paid = "0";
+
+      if (n === 1) return loadValueExploreActivity(content);
+      if (n === 2) return loadCounterActivity(content);
+      if (n === 3) return loadExchangeActivity(content);
+      if (n === 4) return loadPaymentActivity(content);
+      if (n === 5) return loadCompareActivity(content);
+    }
+    
+    // Helper untuk memaparkan bank wang
+    function getMoneyBankHTML() {
+      const templates = document.getElementById('money-bank-templates').children;
+      let html = '';
+      for (const el of templates) {
+        html += el.outerHTML;
+      }
+      return html;
+    }
+
+    /* ======================================
+    KEMAS KINI AKTIVITI 1 DI BAWAH
+    ======================================
+    */
+
+    /* ====== Helper baru (Ditambah) ====== */
+    // Fungsi ini menukar "RM100" -> "rm100" atau "50 sen" -> "sen50"
+    // untuk memadankan kelas CSS sedia ada
+    function getMoneyClass(val) {
+      if (val.includes("sen")) {
+        return "sen" + val.split(" ")[0]; // "50 sen" -> "sen50"
+      } else {
+        return val.toLowerCase(); // "RM100" -> "rm100"
+      }
+    }
+
+    /* ====== Data untuk Aktiviti 1 (Dipindahkan ke luar) ====== */
+    const activity1Items = [
+      { 
+        num: 130, 
+        text: "Seratus tiga puluh ringgit", 
+        breakdown: [
+          { val: "RM100", count: 1 }, { val: "RM20", count: 1 }, { val: "RM10", count: 1 }
+        ] 
+      },
+      { 
+        num: 255, 
+        text: "Dua ratus lima puluh lima ringgit", 
+        breakdown: [
+          { val: "RM100", count: 2 }, { val: "RM50", count: 1 }, { val: "RM5", count: 1 }
+        ] 
+      },
+      { 
+        num: 407.20, 
+        text: "Empat ratus tujuh ringgit dua puluh sen", 
+        breakdown: [
+          { val: "RM100", count: 4 }, { val: "RM5", count: 1 }, { val: "RM1", count: 2 }, { val: "20 sen", count: 1 }
+        ] 
+      },
+      { 
+        num: 680, 
+        text: "Enam ratus lapan puluh ringgit", 
+        breakdown: [
+          { val: "RM100", count: 6 }, { val: "RM50", count: 1 }, { val: "RM20", count: 1 }, { val: "RM10", count: 1 }
+        ] 
+      },
+      { 
+        num: 999, 
+        text: "Sembilan ratus sembilan puluh sembilan ringgit", 
+        breakdown: [
+          { val: "RM100", count: 9 }, { val: "RM50", count: 1 }, { val: "RM20", count: 2 }, { val: "RM5", count: 1 }, { val: "RM1", count: 4 }
+        ] 
+      },
+      { 
+        num: 345.50, 
+        text: "Tiga ratus empat puluh lima ringgit lima puluh sen", 
+        breakdown: [
+          { val: "RM100", count: 3 }, { val: "RM20", count: 2 }, { val: "RM5", count: 1 }, { val: "50 sen", count: 1 }
+        ] 
+      }
+    ];
+
+    /* ====== Aktiviti 1: Eksplorasi Nilai (Diganti) ====== */
+    function loadValueExploreActivity(content) {
+      setInfo("Klik pada nilai wang untuk mendengar sebutan dan melihat pecahannya.");
+      
+      content.innerHTML = `
+        <h3 class="text-2xl font-bold text-blue-600 mb-6">🎯 Eksplorasi Nilai (RM100-RM1000)</h3>
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+          ${activity1Items.map(item => `
+            <div class="card bg-blue-100 hover:bg-blue-200 border-2 border-blue-300 rounded-xl p-6 text-center"
+                 onclick="clickMoneyValue(${item.num})"> <div class="text-3xl font-bold text-blue-800">RM${item.num}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div id="money-info" class="mt-6 p-4 bg-blue-50 rounded-lg text-center text-lg font-semibold text-blue-800 min-h-16">
+          Klik satu nilai untuk meneroka.
+        </div>
+      `;
+    }
+
+    /* ====== (Diganti) ====== */
+    function clickMoneyValue(num) {
+      // Cari item dari senarai global berdasarkan 'num'
+      const item = activity1Items.find(i => i.num === num);
+      if (!item) return;
+
+      const info = document.getElementById('money-info');
+      
+      // BARU: Bina HTML untuk pecahan visual
+      const breakdownHTML = item.breakdown.map(b => {
+        const cssClass = getMoneyClass(b.val); // e.g., "rm100" atau "sen50"
+        return `<span class="money-card ${cssClass} text-sm px-2 py-1 inline-block m-1">${b.count}x ${b.val}</span>`;
+      }).join('');
+
+      // Bina mesej untuk TTS
+      const breakdownText = item.breakdown.map(b => `${b.count} ${b.val}`).join(', ');
+      const msg = `RM${item.num}. Sebutan: ${item.text}. Pecahan: ${breakdownText}.`;
+
+      // Kemas kini paparan
+      info.innerHTML = `
+        <div class="text-2xl font-bold">RM${item.num}</div>
+        <div><strong>Sebutan:</strong> ${item.text}</div>
+        <div class="mt-2">
+          <strong class="text-sm block">Contoh Pecahan:</strong>
+          <div class="flex flex-wrap justify-center gap-1 mt-1">
+            ${breakdownHTML}
+          </div>
+        </div>
+      `; 
+      
+      setInfo(msg); 
+      speak(msg);
+    }
+
+    /* ======================================
+    AKHIR KEMAS KINI AKTIVITI 1
+    ======================================
+    */
+
+    /* ====== Aktiviti 2: Kaunter Kira ====== */
+    function loadCounterActivity(content) {
+      setInfo("Seret wang dari 'Bank' ke 'Kaunter Kira' untuk melihat jumlahnya.");
+      content.dataset.total = "0"; // Set state awal
+      content.innerHTML = `
+        <h3 class="text-2xl font-bold text-green-600 mb-6">💰 Kaunter Kira</h3>
+        <div class="flex flex-col md:flex-row gap-6">
+          <div class="w-full md:w-1/3">
+            <h4 class="text-lg font-semibold mb-3">Bank (Ambil dari sini):</h4>
+            <div class="flex flex-wrap gap-2 justify-center bg-gray-50 p-3 rounded-lg border">
+              ${getMoneyBankHTML()}
+            </div>
+          </div>
+          <div class="w-full md:w-2/3">
+            <div class="flex justify-between items-center mb-3">
+              <h4 class="text-lg font-semibold">Kaunter Kira (Letak di sini):</h4>
+              <button onclick="clearCounter(this)" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded-lg">Reset</button>
+            </div>
+            <div id="counter-zone" class="drop-zone bg-white rounded-lg p-4 flex flex-wrap gap-2"
+                 ondrop="dropOnCounter(event)" ondragover="allowDrop(event)" ondragleave="dragLeave(event)">
+            </div>
+            <div class="mt-4 p-4 bg-green-100 rounded-lg text-center">
+              <span class="text-lg font-semibold text-green-800">JUMLAH:</span>
+              <span id="counter-total" class="text-3xl font-bold text-green-900 ml-2">RM0.00</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    function dropOnCounter(e) {
+      e.preventDefault(); e.currentTarget.classList.remove('drag-over'); if (!draggedElement) return;
+      const value = parseFloat(draggedElement.dataset.value);
+      const content = document.getElementById('activity-content');
+      let currentTotal = parseFloat(content.dataset.total || 0);
+      currentTotal += value;
+      content.dataset.total = currentTotal;
+      
+      // Kemas kini paparan
+      document.getElementById('counter-total').textContent = `RM${currentTotal.toFixed(2)}`;
+      
+      // Klon wang dan letak di kaunter
+      const clone = draggedElement.cloneNode(true);
+      clone.setAttribute('draggable', 'false');
+      clone.classList.remove('cursor-move');
+      e.currentTarget.appendChild(clone);
+      
+      const msg = `Tambah ${draggedElement.textContent}. Jumlah baru: RM${currentTotal.toFixed(2)}`;
+      setInfo(msg); speak(msg);
+    }
+    function clearCounter(btn) {
+      document.getElementById('activity-content').dataset.total = "0";
+      document.getElementById('counter-total').textContent = "RM0.00";
+      document.getElementById('counter-zone').innerHTML = "";
+      setInfo("Kaunter dikosongkan. Jom kira lagi!"); speak("Kaunter dikosongkan.");
+    }
+
+    /* ====== Aktiviti 3: Mesin Tukar ====== */
+    function loadExchangeActivity(content) {
+      setInfo("Seret RM100 atau RM50 ke 'Mesin' untuk ditukar kepada 10 keping RM10.");
+      content.innerHTML = `
+        <h3 class="text-2xl font-bold text-purple-600 mb-6">🏧 Mesin Tukar</h3>
+        <div class="flex flex-col md:flex-row gap-6">
+          <div class="w-full md:w-1/3">
+            <h4 class="text-lg font-semibold mb-3">Bank (Ambil dari sini):</h4>
+            <div class="flex flex-wrap gap-2 justify-center bg-gray-50 p-3 rounded-lg border">
+              ${document.querySelector('#money-bank-templates .rm100').outerHTML}
+              ${document.querySelector('#money-bank-templates .rm50').outerHTML}
+              ${document.querySelector('#money-bank-templates .rm10').outerHTML}
+            </div>
+          </div>
+          <div class="w-full md:w-2/3">
+            <h4 class="text-lg font-semibold mb-3">Mesin (Letak di sini):</h4>
+            <div id="exchange-machine" class="drop-zone bg-purple-50 rounded-lg p-6 text-center"
+                 ondrop="dropOnMachine(event)" ondragover="allowDrop(event)" ondragleave="dragLeave(event)">
+              <span class="text-2xl text-gray-400">SERET WANG KE SINI</span>
+            </div>
+            <h4 class="text-lg font-semibold mb-2 mt-4">Hasil Tukaran:</h4>
+            <div id="exchange-output" class="p-4 bg-white border rounded-lg min-h-24 flex flex-wrap gap-2">
+              </div>
+          </div>
+        </div>
+      `;
+    }
+    function dropOnMachine(e) {
+      e.preventDefault(); e.currentTarget.classList.remove('drag-over'); if (!draggedElement) return;
+      const value = parseInt(draggedElement.dataset.value);
+      const outputZone = document.getElementById('exchange-output');
+      outputZone.innerHTML = ""; // Kosongkan
+      
+      let msg = "";
+      if (value === 100) {
+        msg = "Hebat! RM100 ditukar kepada sepuluh keping RM10.";
+        for(let i=0; i<10; i++) {
+          outputZone.innerHTML += `<span class="money-card text-sm px-2 py-1 rm10">RM10</span>`;
+        }
+      } else if (value === 50) {
+        msg = "Bagus! RM50 ditukar kepada lima keping RM10.";
+        for(let i=0; i<5; i++) {
+          outputZone.innerHTML += `<span class="money-card text-sm px-2 py-1 rm10">RM10</span>`;
+        }
+      } else {
+        msg = "Oh! Mesin ini hanya terima RM100 atau RM50 untuk ditukar.";
+        e.currentTarget.classList.add('shake');
+        setTimeout(()=>e.currentTarget.classList.remove('shake'), 500);
+      }
+      setInfo(msg); speak(msg);
+    }
+    
+    /* ====== Aktiviti 4: Jom Bayar! ====== */
+    function loadPaymentActivity(content) {
+      const items = [
+        { name: "Basikal", price: 345.50 },
+        { name: "Televisyen", price: 789.90 },
+        { name: "Peti Sejuk", price: 950.00 }
+      ];
+      const item = items[Math.floor(Math.random() * items.length)];
+      setInfo(`Jom beli ${item.name}! Seret wang ke 'Slot Bayaran' sehingga baki menjadi RM0.00.`);
+      content.dataset.target = item.price;
+      content.dataset.paid = "0";
+
+      content.innerHTML = `
+        <h3 class="text-2xl font-bold text-orange-600 mb-6">🛒 Jom Bayar!</h3>
+        <div class="bg-orange-50 border-2 border-orange-200 p-4 rounded-lg text-center mb-6">
+          <div class="text-lg text-orange-800">Barang: <span class="font-bold">${item.name}</span></div>
+          <div class="text-3xl font-bold text-orange-900">Harga: RM${item.price.toFixed(2)}</div>
+        </div>
+        
+        <div class="flex flex-col md:flex-row gap-6">
+          <div class="w-full md:w-1/3">
+            <h4 class="text-lg font-semibold mb-3">Dompet Anda:</h4>
+            <div class="flex flex-wrap gap-2 justify-center bg-gray-50 p-3 rounded-lg border">
+              ${getMoneyBankHTML()}
+            </div>
+          </div>
+          <div class="w-full md:w-2/3">
+             <div class="flex justify-between items-center mb-3">
+              <h4 class="text-lg font-semibold">Slot Bayaran:</h4>
+              <button onclick="clearPayment(this)" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded-lg">Reset</button>
+            </div>
+            <div id="payment-slot" class="drop-zone bg-white rounded-lg p-4 flex flex-wrap gap-2"
+                 ondrop="dropOnPayment(event)" ondragover="allowDrop(event)" ondragleave="dragLeave(event)">
+            </div>
+            <div class="mt-4 p-4 bg-orange-100 rounded-lg text-left grid grid-cols-2 gap-4">
+              <div>
+                <span class="text-sm font-semibold text-orange-800">JUMLAH DIBAYAR:</span>
+                <span id="payment-paid" class="text-2xl font-bold text-orange-900 ml-2 block">RM0.00</span>
+              </div>
+               <div>
+                <span class="text-sm font-semibold text-orange-800">BAKI DIPERLUKAN:</span>
+                <span id="payment-needed" class="text-2xl font-bold text-orange-900 ml-2 block">RM${item.price.toFixed(2)}</span>
+              </div>
+            </div>
+            <div id="payment-status" class="text-center font-bold text-xl mt-4"></div>
+          </div>
+        </div>
+      `;
+    }
+    function dropOnPayment(e) {
+      e.preventDefault(); e.currentTarget.classList.remove('drag-over'); if (!draggedElement) return;
+      
+      const content = document.getElementById('activity-content');
+      const target = parseFloat(content.dataset.target);
+      let paid = parseFloat(content.dataset.paid);
+      const value = parseFloat(draggedElement.dataset.value);
+      
+      paid += value;
+      content.dataset.paid = paid;
+      
+      let needed = target - paid;
+      let msg = "";
+      const statusEl = document.getElementById('payment-status');
+      statusEl.className = "text-center font-bold text-xl mt-4"; // reset
+      
+      if (needed < 0) {
+        msg = `Terlebih bayar sebanyak RM${Math.abs(needed).toFixed(2)}. Cuba reset dan bayar dengan nilai tepat.`;
+        statusEl.textContent = " terlebih!";
+        statusEl.classList.add('text-red-600');
+      } else if (needed === 0) {
+        msg = `Syabas! Bayaran tepat! RM${target.toFixed(2)}.`;
+        statusEl.textContent = " SYABAS! BAYARAN TEPAT!";
+        statusEl.classList.add('text-green-600');
+      } else {
+        msg = `Tambah RM${value.toFixed(2)}. Baki diperlukan: RM${needed.toFixed(2)}.`;
+        statusEl.textContent = "";
+      }
+      
+      setInfo(msg); speak(msg);
+      
+      document.getElementById('payment-paid').textContent = `RM${paid.toFixed(2)}`;
+      document.getElementById('payment-needed').textContent = `RM${needed.toFixed(2)}`;
+      
+      // Klon
+      const clone = draggedElement.cloneNode(true);
+      clone.setAttribute('draggable', 'false');
+      e.currentTarget.appendChild(clone);
+    }
+    function clearPayment(btn) {
+      const content = document.getElementById('activity-content');
+      const target = content.dataset.target;
+      content.dataset.paid = "0";
+      document.getElementById('payment-slot').innerHTML = "";
+      document.getElementById('payment-paid').textContent = "RM0.00";
+      document.getElementById('payment-needed').textContent = `RM${target}`;
+      document.getElementById('payment-status').textContent = "";
+      setInfo("Bayaran direset. Cuba bayar RM" + target); speak("Bayaran direset.");
+    }
+    
+    /* ====== Aktiviti 5: Banding Nilai ====== */
+    function loadCompareActivity(content) {
+      setInfo("Seret wang ke 'Dompet A' dan 'Dompet B' untuk bandingkan nilainya.");
+      content.dataset.totalA = "0";
+      content.dataset.totalB = "0";
+      content.innerHTML = `
+        <h3 class="text-2xl font-bold text-red-600 mb-6">⚖️ Banding Nilai</h3>
+        <div class="text-center mb-6">
+          <h4 class="text-lg font-semibold mb-3">Bank (Ambil dari sini):</h4>
+          <div class="flex flex-wrap gap-2 justify-center bg-gray-50 p-3 rounded-lg border">
+            ${getMoneyBankHTML()}
+          </div>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+          <div class="text-center">
+            <h4 class="text-lg font-semibold mb-2">Dompet A</h4>
+            <div id="wallet-a" data-total="0" class="drop-zone bg-white rounded-lg p-3 flex flex-wrap gap-2"
+                 ondrop="dropOnWallet(event, 'wallet-a')" ondragover="allowDrop(event)" ondragleave="dragLeave(event)"></div>
+            <div class="mt-2 p-3 bg-red-100 rounded-lg text-2xl font-bold text-red-900" id="total-a">RM0.00</div>
+          </div>
+          
+          <div class="text-center self-center mt-6 md:mt-16">
+            <div id="comparison-text" class="text-2xl font-bold text-gray-700 p-4 bg-gray-100 rounded-lg">
+              ...
+            </div>
+             <button onclick="clearWallets()" class="mt-4 bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded-lg">Reset</button>
+          </div>
+          
+          <div class="text-center">
+            <h4 class="text-lg font-semibold mb-2">Dompet B</h4>
+            <div id="wallet-b" data-total="0" class="drop-zone bg-white rounded-lg p-3 flex flex-wrap gap-2"
+                 ondrop="dropOnWallet(event, 'wallet-b')" ondragover="allowDrop(event)" ondragleave="dragLeave(event)"></div>
+            <div class="mt-2 p-3 bg-red-100 rounded-lg text-2xl font-bold text-red-900" id="total-b">RM0.00</div>
+          </div>
+        </div>
+      `;
+      updateComparison(); // Panggil untuk set state awal
+    }
+    function dropOnWallet(e, walletId) {
+      e.preventDefault(); e.currentTarget.classList.remove('drag-over'); if (!draggedElement) return;
+      const wallet = document.getElementById(walletId);
+      let total = parseFloat(wallet.dataset.total);
+      const value = parseFloat(draggedElement.dataset.value);
+      total += value;
+      wallet.dataset.total = total;
+      
+      document.getElementById(`total-${walletId.slice(-1)}`).textContent = `RM${total.toFixed(2)}`;
+      
+      const clone = draggedElement.cloneNode(true);
+      clone.setAttribute('draggable', 'false');
+      e.currentTarget.appendChild(clone);
+      
+      updateComparison();
+    }
+    function updateComparison() {
+      const totalA = parseFloat(document.getElementById('wallet-a')?.dataset.total || 0);
+      const totalB = parseFloat(document.getElementById('wallet-b')?.dataset.total || 0);
+      const compTextEl = document.getElementById('comparison-text');
+      if (!compTextEl) return;
+      
+      let msg = "";
+      if (totalA > totalB) {
+        msg = "Dompet A LEBIH BANYAK dari Dompet B";
+        compTextEl.innerHTML = "A &gt; B";
+      } else if (totalB > totalA) {
+        msg = "Dompet B LEBIH BANYAK dari Dompet A";
+        compTextEl.innerHTML = "A &lt; B";
+      } else if (totalA === totalB && totalA > 0) {
+        msg = "Dompet A SAMA NILAI dengan Dompet B";
+        compTextEl.innerHTML = "A = B";
+      } else {
+        msg = "Masukkan wang untuk membanding...";
+        compTextEl.innerHTML = "...";
+      }
+      setInfo(msg);
+      // Jangan `speak` setiap kali, terlalu bising. Hanya update info bar.
+    }
+    function clearWallets() {
+      document.getElementById('wallet-a').innerHTML = "";
+      document.getElementById('wallet-b').innerHTML = "";
+      document.getElementById('wallet-a').dataset.total = "0";
+      document.getElementById('wallet-b').dataset.total = "0";
+      document.getElementById('total-a').textContent = "RM0.00";
+      document.getElementById('total-b').textContent = "RM0.00";
+      updateComparison();
+      speak("Kedua-dua dompet dikosongkan.");
+    }
+
+    /* ====== Kawalan Umum ====== */
+    function clearActivity() {
+      currentActivity = 0;
+      document.getElementById('activity-content').innerHTML = `
+        <div class="text-center py-16">
+          <div class="text-6xl mb-4">💸</div>
+          <h2 class="text-3xl font-bold text-gray-800 mb-4">Kemahiran Pemulihan: Wang Hingga RM1000</h2>
+          <p class="text-xl text-gray-600 mb-8">Pilih aktiviti di bawah untuk meneroka nilai wang secara interaktif.</p>
+          <div class="text-4xl">👇</div>
+        </div>
+      `;
+      setInfo("Pilih aktiviti untuk mula belajar wang!");
+    }
+    function nextActivity() {
+      if (currentActivity === 0) return loadActivity(1);
+      if (currentActivity < 5) return loadActivity(currentActivity + 1);
+      return loadActivity(1); // Balik ke 1
+    }
+
+    // Kekalkan TTS resume
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.getVoices(); // Muatkan suara
+      setInterval(() => { if (window.speechSynthesis.paused) window.speechSynthesis.resume(); }, 1000);
+    }
+  </script>
+</body>
+</html>
